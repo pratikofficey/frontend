@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Intelligence Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-dim: #9A7A30;
+    --gold-glow: rgba(201,168,76,0.15);
+    --bg: #06080D;
+    --bg2: #0C1018;
+    --bg3: #111621;
+    --surface: #141922;
+    --surface2: #1C2333;
+    --border: rgba(201,168,76,0.18);
+    --border-dim: rgba(255,255,255,0.06);
+    --text: #E8E4DA;
+    --text-muted: #7A7D85;
+    --text-dim: #4A4D55;
+    --success: #3D9E6A;
+    --error: #C0404A;
+    --radius: 2px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── LAYOUT ── */
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 32px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 56px 0 40px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 56px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .brand-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  .brand-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(36px, 5vw, 58px);
+    font-weight: 300;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .brand-title em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    margin-top: 4px;
+  }
+
+  .header-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--gold-dim);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    text-transform: uppercase;
+    background: var(--gold-glow);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ── FORM PANEL ── */
+  .form-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 40px;
+    position: relative;
+    animation: fadeUp 0.9s 0.1s ease both;
+  }
+
+  .form-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  @media (max-width: 700px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .field-label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  .field-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border-dim);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    padding: 14px 18px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--gold-dim);
+    box-shadow: 0 0 0 3px var(--gold-glow);
+  }
+
+  input[type="text"]::placeholder { color: var(--text-dim); }
+
+  /* ── FILE UPLOAD ── */
+  .upload-zone {
+    background: var(--bg2);
+    border: 1px dashed var(--border);
+    padding: 28px 24px;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.2s, border-color 0.2s;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    background: var(--bg3);
+    border-color: var(--gold-dim);
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+    display: block;
+    opacity: 0.6;
+  }
+
+  .upload-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: block;
+  }
+
+  .upload-label strong { color: var(--gold); font-weight: 600; }
+
+  .upload-filename {
+    display: none;
+    margin-top: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    background: var(--gold-glow);
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    display: inline-block;
+  }
+
+  .upload-filename.visible { display: inline-block; }
+
+  /* ── BUTTON ── */
+  .form-footer {
+    margin-top: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .btn-run {
+    background: var(--gold);
+    color: #06080D;
+    border: none;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 14px 40px;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-run::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.15);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .btn-run:hover { background: #DEB85C; box-shadow: 0 4px 24px rgba(201,168,76,0.3); }
+  .btn-run:hover::after { opacity: 1; }
+  .btn-run:active { transform: scale(0.98); }
+  .btn-run:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .api-note {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── PROGRESS ── */
+  #progress-section {
+    display: none;
+    margin-top: 40px;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .progress-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+  }
+
+  .progress-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border-dim);
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: all 0.3s;
+  }
+
+  .step.active {
+    border-color: var(--gold-dim);
+    color: var(--text);
+    background: var(--bg3);
+  }
+
+  .step.done {
+    border-color: rgba(61,158,106,0.3);
+    color: var(--success);
+    background: rgba(61,158,106,0.05);
+  }
+
+  .step-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+
+  .step.active .step-dot {
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+    animation: pulse-dot 1s infinite;
+  }
+
+  .step.done .step-dot { background: var(--success); }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── RESULTS ── */
+  #results-section {
+    display: none;
+    margin-top: 56px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 40px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-dim);
+  }
+
+  .results-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 300;
+    color: var(--text);
+  }
+
+  .results-company-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    background: var(--gold-glow);
+    letter-spacing: 0.1em;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 700px) {
+    .results-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-dim);
+    padding: 28px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: var(--border); }
+
+  .card-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-eyebrow::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-dim);
+  }
+
+  .card-value {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.7;
+    word-break: break-word;
+  }
+
+  .card-value a {
+    color: var(--gold);
+    text-decoration: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+
+  .card-value a:hover { text-decoration: underline; }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 10px;
+    border: 1px solid var(--border-dim);
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+  }
+
+  .tag.email {
+    border-color: var(--border);
+    color: var(--gold);
+    background: var(--gold-glow);
+  }
+
+  /* ── FULL-WIDTH CARDS ── */
+  .card-full {
+    background: var(--surface);
+    border: 1px solid var(--border-dim);
+    padding: 32px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .card-full:hover { border-color: var(--border); }
+
+  /* ── ANALYSIS CARD ── */
+  .analysis-body {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.8;
+    white-space: pre-wrap;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    font-weight: 300;
+  }
+
+  /* ── PITCH CARD ── */
+  .pitch-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    position: relative;
+  }
+
+  .pitch-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold), transparent 70%);
+  }
+
+  .pitch-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-dim);
+  }
+
+  .pitch-body {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.85;
+    white-space: pre-wrap;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    font-weight: 300;
+  }
+
+  .btn-copy {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 8px 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .btn-copy:hover {
+    background: var(--gold-glow);
+    border-color: var(--gold-dim);
+  }
+
+  .btn-copy.copied {
+    color: var(--success);
+    border-color: rgba(61,158,106,0.4);
+  }
+
+  /* ── NEWS CARD ── */
+  .news-body {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    max-height: 200px;
+    overflow-y: auto;
+    padding-right: 8px;
+  }
+
+  .news-body::-webkit-scrollbar { width: 4px; }
+  .news-body::-webkit-scrollbar-track { background: transparent; }
+  .news-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── ERROR ── */
+  .error-banner {
+    display: none;
+    background: rgba(192,64,74,0.08);
+    border: 1px solid rgba(192,64,74,0.3);
+    color: #E07070;
+    padding: 14px 20px;
+    margin-top: 24px;
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── DIVIDER ── */
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 40px 0 28px;
+  }
+
+  .section-divider-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    white-space: nowrap;
+  }
+
+  .section-divider-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border-dim);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-dim);
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+  }
+
+  footer span { color: var(--gold-dim); }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="brand">
+      <span class="brand-eyebrow">Advisory Intelligence Platform</span>
+      <h1 class="brand-title">AI <em>Intelligence</em> Agent</h1>
+      <p class="brand-sub">Strategic target analysis · Capability mapping · Outreach generation</p>
+    </div>
+    <div class="header-badge">Powered by Groq · LLaMA 3.3</div>
+  </header>
+
+  <!-- ── FORM PANEL ── -->
+  <div class="form-panel">
+    <div class="form-grid">
+
+      <!-- PDF Upload -->
+      <div>
+        <label class="field-label">Capability Deck</label>
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="pdf-input" accept=".pdf" />
+          <span class="upload-icon">⬆</span>
+          <span class="upload-label"><strong>Click or drag</strong> to upload PDF</span>
+          <span class="upload-label" style="font-size:10px;margin-top:4px;color:var(--text-dim)">Capability document · PDF only</span>
+        </div>
+        <div class="upload-filename" id="upload-filename"></div>
+        <p class="field-hint">// Your firm's service capability document</p>
+      </div>
+
+      <!-- Company Input -->
+      <div>
+        <label class="field-label" for="company-input">Target Company</label>
+        <input
+          type="text"
+          id="company-input"
+          placeholder="e.g. Goldman Sachs, HSBC, Shell..."
+        />
+        <p class="field-hint">// Public company name — web intelligence will be gathered automatically</p>
+        <div style="margin-top: 20px;">
+          <label class="field-label">API Endpoint</label>
+          <input
+            type="text"
+            id="api-endpoint"
+            placeholder="https://backend-khaki-chi.vercel.app/"
+            value="https://backend-khaki-chi.vercel.app/"
+          />
+          <p class="field-hint">// Backend server URL</p>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="form-footer">
+      <button class="btn-run" id="run-btn" onclick="runAnalysis()">
+        ▶ Run Intelligence Pipeline
+      </button>
+      <span class="api-note">// Analysis may take 30–90 seconds</span>
+    </div>
+
+    <div class="error-banner" id="error-banner"></div>
+  </div>
+
+  <!-- ── PROGRESS ── -->
+  <div id="progress-section">
+    <p class="progress-header">// Pipeline Execution</p>
+    <div class="progress-steps">
+      <div class="step" id="step-0"><span class="step-dot"></span> Extracting capabilities from PDF</div>
+      <div class="step" id="step-1"><span class="step-dot"></span> Locating official domain</div>
+      <div class="step" id="step-2"><span class="step-dot"></span> Scraping website & internal pages</div>
+      <div class="step" id="step-3"><span class="step-dot"></span> Gathering news & regulatory signals</div>
+      <div class="step" id="step-4"><span class="step-dot"></span> Running advisory analysis</div>
+      <div class="step" id="step-5"><span class="step-dot"></span> Generating personalized pitch email</div>
+    </div>
+  </div>
+
+  <!-- ── RESULTS ── -->
+  <div id="results-section">
+    <div class="results-header">
+      <h2 class="results-title">Intelligence Report</h2>
+      <span class="results-company-tag" id="result-company-tag"></span>
+    </div>
+
+    <!-- Row 1: Domain + Leadership -->
+    <div class="results-grid">
+      <div class="card">
+        <div class="card-eyebrow">Detected Domain</div>
+        <div class="card-value">
+          <a id="result-domain" href="#" target="_blank">—</a>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-eyebrow">Leadership Signals</div>
+        <div class="card-value">
+          <div class="tag-list" id="result-leadership"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Emails + News -->
+    <div class="results-grid">
+      <div class="card">
+        <div class="card-eyebrow">Emails Detected</div>
+        <div class="card-value">
+          <div class="tag-list" id="result-emails"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-eyebrow">News & Risk Signals</div>
+        <div class="card-value">
+          <div class="news-body" id="result-news"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analysis -->
+    <div class="section-divider">
+      <span class="section-divider-label">Advisory Analysis</span>
+      <span class="section-divider-line"></span>
+    </div>
+
+    <div class="card-full">
+      <div class="card-eyebrow">EY Strategic Assessment</div>
+      <div class="analysis-body" id="result-analysis"></div>
+    </div>
+
+    <!-- Pitch Email -->
+    <div class="section-divider">
+      <span class="section-divider-label">Generated Outreach</span>
+      <span class="section-divider-line"></span>
+    </div>
+
+    <div class="card-full pitch-card">
+      <div class="pitch-toolbar">
+        <div class="card-eyebrow" style="margin-bottom:0">Personalized Pitch Email</div>
+        <button class="btn-copy" id="copy-btn" onclick="copyEmail()">Copy Email</button>
+      </div>
+      <div class="pitch-body" id="result-pitch"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  AI Intelligence Agent &nbsp;·&nbsp; <span>Advisory Platform</span> &nbsp;·&nbsp; Powered by Groq LLaMA 3.3 70B
+</footer>
+
+<script>
+  // ── FILE UPLOAD HANDLING ──
+  const pdfInput = document.getElementById('pdf-input');
+  const uploadZone = document.getElementById('upload-zone');
+  const uploadFilename = document.getElementById('upload-filename');
+
+  pdfInput.addEventListener('change', () => {
+    if (pdfInput.files[0]) {
+      uploadFilename.textContent = '✓ ' + pdfInput.files[0].name;
+      uploadFilename.classList.add('visible');
+    }
+  });
+
+  uploadZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    uploadZone.classList.add('drag-over');
+  });
+
+  uploadZone.addEventListener('dragleave', () => {
+    uploadZone.classList.remove('drag-over');
+  });
+
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      pdfInput.files = dt.files;
+      uploadFilename.textContent = '✓ ' + file.name;
+      uploadFilename.classList.add('visible');
+    }
+  });
+
+  // ── PROGRESS ANIMATION ──
+  function setStep(index) {
+    for (let i = 0; i < 6; i++) {
+      const el = document.getElementById('step-' + i);
+      if (i < index) { el.className = 'step done'; }
+      else if (i === index) { el.className = 'step active'; }
+      else { el.className = 'step'; }
+    }
+  }
+
+  function simulateProgress(durationMs) {
+    const steps = 6;
+    const interval = durationMs / steps;
+    let current = 0;
+    setStep(0);
+    const timer = setInterval(() => {
+      current++;
+      if (current < steps) { setStep(current); }
+      else { clearInterval(timer); }
+    }, interval);
+    return timer;
+  }
+
+  // ── MAIN ANALYSIS ──
+  async function runAnalysis() {
+    const company = document.getElementById('company-input').value.trim();
+    const api = document.getElementById('api-endpoint').value.trim().replace(/\/$/, '');
+    const pdf = pdfInput.files[0];
+    const errorBanner = document.getElementById('error-banner');
+
+    errorBanner.style.display = 'none';
+
+    if (!pdf) { showError('Please upload a capability PDF document.'); return; }
+    if (!company) { showError('Please enter a target company name.'); return; }
+
+    // UI: disable button + show progress
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Running...';
+
+    document.getElementById('progress-section').style.display = 'block';
+    document.getElementById('results-section').style.display = 'none';
+
+    const progressTimer = simulateProgress(50000); // 50s estimate
+
+    try {
+      const formData = new FormData();
+      formData.append('company', company);
+      formData.append('pdf', pdf);
+
+      const res = await fetch(`${api}/analyze`, {
+        method: 'POST',
+        body: formData
+      });
+
+      const data = await res.json();
+
+      clearInterval(progressTimer);
+
+      // Mark all done
+      for (let i = 0; i < 6; i++) {
+        document.getElementById('step-' + i).className = 'step done';
+      }
+
+      if (data.error) {
+        showError('Backend error: ' + data.error);
+        resetBtn();
+        return;
+      }
+
+      // Populate results
+      renderResults(company, data);
+
+      setTimeout(() => {
+        document.getElementById('results-section').style.display = 'block';
+        document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 400);
+
+    } catch (err) {
+      clearInterval(progressTimer);
+      showError('Could not reach backend at ' + api + '. Is the server running?\n\n' + err.message);
+    }
+
+    resetBtn();
+  }
+
+  function resetBtn() {
+    const btn = document.getElementById('run-btn');
+    btn.disabled = false;
+    btn.textContent = '▶ Run Intelligence Pipeline';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error-banner');
+    el.textContent = '⚠ ' + msg;
+    el.style.display = 'block';
+  }
+
+  function renderResults(company, data) {
+    // Company tag
+    document.getElementById('result-company-tag').textContent = company.toUpperCase();
+
+    // Domain
+    const domainEl = document.getElementById('result-domain');
+    domainEl.textContent = data.domain || '—';
+    domainEl.href = data.domain || '#';
+
+    // Leadership
+    const leaderEl = document.getElementById('result-leadership');
+    leaderEl.innerHTML = '';
+    if (data.leadership && data.leadership.length) {
+      data.leadership.forEach(name => {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = name.substring(0, 60);
+        leaderEl.appendChild(tag);
+      });
+    } else {
+      leaderEl.innerHTML = '<span style="color:var(--text-dim);font-size:12px">No leadership signals detected</span>';
+    }
+
+    // Emails
+    const emailEl = document.getElementById('result-emails');
+    emailEl.innerHTML = '';
+    if (data.emails && data.emails.length) {
+      data.emails.forEach(email => {
+        const tag = document.createElement('span');
+        tag.className = 'tag email';
+        tag.textContent = email;
+        emailEl.appendChild(tag);
+      });
+    } else {
+      emailEl.innerHTML = '<span style="color:var(--text-dim);font-size:12px">No emails detected</span>';
+    }
+
+    // News
+    document.getElementById('result-news').textContent = data.news || 'No news signals found.';
+
+    // Analysis
+    document.getElementById('result-analysis').textContent = data.analysis || '';
+
+    // Pitch
+    document.getElementById('result-pitch').textContent = data.pitch || '';
+  }
+
+  // ── COPY EMAIL ──
+  function copyEmail() {
+    const text = document.getElementById('result-pitch').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = '✓ Copied';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy Email';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  // ── ENTER KEY ──
+  document.getElementById('company-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') runAnalysis();
+  });
+</script>
+
+</body>
+</html>
